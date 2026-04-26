@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vojenský Elektro Trenažér</title>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --success: #28a745;
+            --danger: #dc3545;
+            --bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --text: #333333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 700px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+            box-sizing: border-box;
+        }
+        h1, h2 { text-align: center; color: var(--primary); }
+        
+        /* MENU */
+        .menu-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .menu-btn:hover { background-color: #004494; }
+
+        /* QUIZ */
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #f8f9fa;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-btn:hover { background-color: #e2e6ea; }
+        .option-btn:disabled { cursor: default; }
+        
+        /* STAVY ODPOVĚDÍ */
+        .correct { background-color: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+        .wrong { background-color: var(--danger) !important; color: white !important; border-color: var(--danger) !important; }
+
+        /* NAVIGACE */
+        .next-btn {
+            display: none;
+            width: 100%;
+            padding: 15px;
+            margin-top: 25px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .next-btn:hover { background-color: #111; }
+        
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* VÝSLEDKY */
+        .result-box { text-align: center; padding: 20px 0; }
+        .score-big { font-size: 48px; color: var(--primary); font-weight: bold; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="menu-screen">
+        <h1>E-Testy Trenažér</h1>
+        <p style="text-align:center; color:#666; margin-bottom: 30px;">Vyberte okruh pro spuštění testu</p>
+        <button class="menu-btn" onclick="startTest('technika')">Základní údržba a technika (40 otázek)</button>
+        <button class="menu-btn" onclick="startTest('zbytek')">Předpisy a řízení provozu (230 otázek)</button>
+        <button class="menu-btn" onclick="startTest('vse')" style="background-color: #333;">Všechny otázky (270 otázek)</button>
+    </div>
+
+    <div id="quiz-screen" style="display:none;">
+        <div class="header-info">
+            <span id="progress-text">Otázka: 0 / 0</span>
+            <span id="score-text">Správně: 0</span>
+        </div>
+        <div class="question-text" id="question-text">Text otázky se načítá...</div>
+        <div id="options-container"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">DALŠÍ OTÁZKA ➔</button>
+        <span class="back-link" onclick="goToMenu()">Ukončit test a vrátit se do menu</span>
+    </div>
+
+    <div id="result-screen" class="result-box" style="display:none;">
+        <h2>Konec testu</h2>
+        <div class="score-big" id="final-percentage">0%</div>
+        <p id="final-score-text" style="font-size: 18px; color: #555;">Zodpovězeno správně X z Y otázek.</p>
+        <button class="menu-btn" onclick="goToMenu()" style="margin-top: 30px;">Návrat na hlavní obrazovku</button>
+    </div>
+
+</div>
+
+<script>
+// ==========================================
+// TADY VLOŽÍŠ SVÉ DATA - VŠECH 270 OTÁZEK
+// ==========================================
+const vsechnaData = [
+ // PŘEDPISY (otázky 1 - 50)
+  { q: "1. T-815 VVN 8x8 je vojenský valník o užitečné hmotnosti do:", a: "12 t", b: "15 t", c: "10 t", r: 0, cat: "technika" },
+    { q: "2. Automobil T-815 VVN 8x8 je:", a: "čtyřnápravový, z toho dvě přední nápravy jsou řiditelné", b: "čtyřnápravový, z toho jedna náprava je řiditelná", c: "třínápravový, z toho dvě nápravy jsou řiditelné", r: 0, cat: "technika" },
+    { q: "3. Přípojná hmotnost automobilů T-815 VVN 8x8 je:", a: "na silnici maximálně 40 t, v terénu pak 12 t", b: "na silnici maximálně 50 t, v terénu pak 15 t", c: "na silnici maximálně 65 t, v terénu do 15 t", r: 1, cat: "technika" },
+    { q: "4. Automobily Tatra T-815 jsou poháněny:", a: "12 válcovými vznětovými, vzduchem chlazenými motory, s dvěma turbodmychadly (u 8x8)", b: "12 válcovými vznětovými, kapalinou chlazenými motory, s jedním turbodmychadlem", c: "10 válcovými zážehovými, vzduchem chlazenými motory, s dvěma turbodmychadly", r: 0, cat: "technika" },
+    { q: "5. Automobily T-815 8x8 jsou široké:", a: "2 500 mm. Dovolená rychlost je 80 km/h", b: "2 510 mm. Dovolená rychlost je 100 km/h", c: "2 620 mm. Dovolená rychlost je 60 km/h", r: 0, cat: "technika" },
+    { q: "6. Automobil T 815 VVN 8x8 má celkovou délku:", a: "9 360 mm", b: "8 360 mm", c: "6 250 mm", r: 0, cat: "technika" },
+    { q: "7. Maximální výška nezatíženého vozidla T 815 VVN 8x8 s plachtou v horní poloze je:", a: "3 030 mm", b: "3 650 mm", c: "1 500 mm", r: 1, cat: "technika" },
+    { q: "8. Ve vícepalivovém motoru T-815 lze použít jako palivo:", a: "směs motorová nafta s čistícím petrolejem a metylalkoholem (40:40:20)", b: "směs letecký petrolej s metylalkoholem (40:60)", c: "směs letecký petrolej s automobilovým benzínem (40:60)", r: 2, cat: "technika" },
+    { q: "9. Válce motorů T-815 jsou uspořádány do tvaru:", a: "písmene Y pod úhlem 60 stupňů", b: "písmene I v řadě za sebou", c: "písmene V pod úhlem 90 stupňů", r: 2, cat: "technika" },
+    { q: "10. O nadměrném znečištění vložky čističe vzduchu nás upozorní:", a: "červená kontrolní svítilna na přístrojové desce", b: "bílá kontrolní svítilna na přístrojové desce", c: "zelená kontrolní svítilna na přístrojové desce", r: 1, cat: "technika" },
+    { q: "11. Plnoprůtočný čistič oleje v mazací soustavě je umístěn na:", a: "bloku motoru u vstřikovacího čerpadla", b: "spodním víku motoru", c: "předním víku motoru", r: 2, cat: "technika" },
+    { q: "12. Na odstředivém čističi oleje se provádí údržba při:", a: "výměně oleje - usazené nečistoty se odstraní nekovovou škrabkou a technickým benzínem", b: "doplnění oleje - usazeniny se odstraní pomocí nože popř. pilníku", c: "výměně oleje - vložka čističe se vymění za novou", r: 0, cat: "technika" },
+    { q: "13. Optimální teplota oleje za jízdy je:", a: "60-70°C", b: "80-90°C, v extremních podmínkách až 170 °C", c: "80 až 90°C, při maximálním zatížení může být na hranici 120 °C", r: 2, cat: "technika" },
+    { q: "14. Množství oleje v motoru měříme:", a: "před jízdou, před spuštěním motoru měrkou v olejové nádrži", b: "po spuštění motoru měrkou v olejové nádrži (musí být v horní polovině mezi ryskami)", c: "kontrolním přístrojem na přístrojové desce po 15-20 minutách po zastavení", r: 0, cat: "technika" },
+    { q: "15. Do nízkotlaké části palivové soustavy patří:", a: "dvě nádrže, palivové čerpadlo s hrubým čističem, jemný čistič, vstřikovací čerpadlo", b: "dvě nádrže, elektrické palivové čerpadlo, hrubý a jemný čistič, vstřikovače", c: "dvě palivové nádrže, el.čerpadlo s hrubým čističem, podávací čerpadlo, jemný čistič", r: 2, cat: "technika" },
+    { q: "16. Do palivové soustavy vozidla T 815 8x8 patří:", a: "jedno podávací čerpadlo umístěné na vstřikovacím čerpadle", b: "dvě podávací palivová čerpadla umístěná na vstřikovacím čerpadle, navzájem propojená", c: "podávací čerpadlo vozidla T 815 8x8 má v palivové nádrži", r: 1, cat: "technika" },
+    { q: "17. Objem palivových nádrží:", a: "2 x 250 l", b: "3 x 200 l", c: "2 x 230 l", r: 2, cat: "technika" },
+    { q: "18. Palivovou soustavu po výměně vložky jemného čističe je nutno:", a: "odvzdušnit odvzdušňovacím šroubem a čerpat el. čerpadlem, až vytéká čisté palivo", b: "odkalit", c: "odvzdušnit na víku hrubého čističe", r: 0, cat: "technika" },
+    { q: "19. Postup přenosu točivého momentu od motoru na kola T 815 VVN 8x8:", a: "spojka, převodovka, přídavná převodovka, dělič, mezinápravový dif., nápravový dif., redukce", b: "spojka, přídavná převodovka, převodovka, mezinápravový dif., nápravový dif., redukce", c: "spojka, převodovka, dělič, nápravový dif., mezinápravový dif., redukce", r: 0, cat: "technika" },
+    { q: "20. Hlavní převodovka umožňuje stupňovitou volbu celkem:", a: "12 rychlostních stupňů vpřed a dvou vzad", b: "10 rychlostních stupňů vpřed a dvou vzad", c: "8 rychlostních stupňů vpřed a dvou vzad", r: 1, cat: "technika" },
+    { q: "21. Třecí jednokotoučová spojka T 815:", a: "vyžaduje pravidelné seřízení při TÚ č.1 na hodnotu 35 mm volného chodu", b: "se seřizuje podle opotřebení kotouče na hodnotu 35 mm", c: "nevyžaduje seřízení po celou dobu používání, mimo odvzdušňování kapalinové části", r: 2, cat: "technika" },
+    { q: "22. Údržba spojky je:", a: "omezena na kontrolu kapaliny a volného chodu pedálu (do 15 mm)", b: "omezena na kontrolu kapaliny a volného chodu pedálu (do 35 mm)", c: "zaměřena na kontrolu síly lamely kontrolním otvorem", r: 0, cat: "technika" },
+    { q: "23. Vyrovnávací nádržka kapalinového okruhu spojky je umístěna:", a: "pod budkou řidiče, doplňuje se hydraulickou kapalinou", b: "pod přední odklopnou maskou, doplňuje se kapalinou HD-205", c: "na zadním nárazníku", r: 1, cat: "technika" },
+    { q: "24. Hlavní a přídavná převodovka:", a: "mají společnou olejovou náplň", b: "mají samostatné olejové náplně", c: "nemají olejovou náplň, jsou mazány z děliče", r: 1, cat: "technika" },
+    { q: "25. Olej PP 80W/90H v převodovce se kontroluje kontrolním otvorem, hladina má sahat:", a: "po spodní okraj plnicího a kontrolního otvoru", b: "po horní okraj plnicího a kontrolního otvoru", c: "pro kontrolu oleje slouží měrka", r: 0, cat: "technika" },
+    { q: "26. V přídavné převodovce řadíme rychlý, pomalý převod a neutrál:", a: "zásadně při jízdě vozidla", b: "kdykoliv to vlastnosti vozovky umožňují", c: "zásadně jen při stojícím vozidle", r: 2, cat: "technika" },
+    { q: "27. Dělič točivého momentu je součástí:", a: "všech automobilů T-815", b: "čtyřnápravových automobilů T-815", c: "třínápravových automobilů T-815", r: 1, cat: "technika" },
+    { q: "28. Regulace výkonu vícepalivového topení je:", a: "jednostupňová", b: "třístupňová", c: "dvoustupňová", r: 1, cat: "technika" },
+    { q: "29. Palivo pro vytápění budky:", a: "má svou vlastní nádrž doplňovanou el. čerpadlem, když je motor v klidu", b: "má svou vlastní nádrž, kterou řidič doplňuje z baněk pro PHM", c: "doplňuje řidič při doplňování PHM po ukončení přistavení vozidla", r: 0, cat: "technika" },
+    { q: "30. Nízkotlaká část palivové soustavy končí:", a: "u podávacího čerpadla", b: "u vstřikovacího čerpadla, které vytvoří vysoký tlak", c: "u elektrického palivového čerpadla", r: 1, cat: "technika" },
+    { q: "31. Závěry diferenciálů při jízdě na rovné a suché vozovce:", a: "necháme zapnuté", b: "zásadně vypínáme", c: "vypínáme jen nápravové diferenciály", r: 1, cat: "technika" },
+    { q: "32. Zapnutí závěrů diferenciálů:", a: "není signalizováno", b: "je signalizováno oranžovými kontrolkami", c: "je signalizováno zelenými kontrolkami", r: 2, cat: "technika" },
+    { q: "33. Do protimrazové pumpy ve vzduchové soustavě se plní:", a: "nemrznoucí směs pro vzduchové soustavy", b: "denaturovaný líh", c: "směs nafty s petrolejem", r: 1, cat: "technika" },
+    { q: "34. V málo únosném terénu lze podhustit pneumatiky až na:", a: "80 kPa, nutno snížit rychlost a zvětšit poloměr zatáčení", b: "100 kPa, nutno snížit rychlost a zvýšit poloměr zatáčení", c: "200 kPa, nutno snížit rychlost", r: 1, cat: "technika" },
+    { q: "35. Alternátor jako základní zdroj el. energie je umístěn:", a: "v horní části motoru a poháněn dvěma klínovými řemeny", b: "v dolní části motoru a poháněn jedním řemenem", c: "jsou dva po stranách motoru", r: 0, cat: "technika" },
+    { q: "36. Při údržbě do akumulátorů zásadně doplňujeme:", a: "kyselinu ředěnou destilovanou vodou", b: "destilovanou vodu", c: "elektrolyt", r: 1, cat: "technika" },
+    { q: "37. Přehřátí oleje v motoru na 120°C předejdeme:", a: "přeražením na nižší stupeň a zvýšením otáček", b: "přeražením na vyšší stupeň a snížením otáček", c: "přeražením na nižší stupeň a snížením otáček", r: 1, cat: "technika" },
+    { q: "38. Usazené kondenzáty ze vzduchojemů vypouštíme:", a: "až po snížení tlaku na min. 420 kPa", b: "při plném provozním tlaku 740 kPa", c: "vždy před startem vozidla bez tlaku", r: 0, cat: "technika" },
+    { q: "39. Při teplotě hlav válců 170°C teplotu snížíme:", a: "vyšším stupněm a snížením otáček, popř. vyřazením automatické regulace chlazení", b: "nižším stupněm a snížením otáček", c: "nižším stupněm a zvýšením otáček, popř. vyřazením automatické regulace chlazení", r: 2, cat: "technika" },
+    { q: "40. T 815 má dva startéry, které:", a: "nejsou vodotěsné", b: "je vodotěsný jen dolní", c: "jsou oba vodotěsné", r: 2, cat: "technika" },
+  
+{ q: "1. Dát přednost v jízdě znamená povinnost řidiče", a: "a) počínat si tak, aby jinému účastníkovi provozu na pozemních komunikacích nevzniklo žádné nebezpečí", b: "b) počínat si tak, aby jinému účastníkovi provozu na pozemních komunikacích nijak nepřekážel", c: "c) nezahájit jízdu nebo jízdní úkon nebo v nich nepokračovat, jestliže by řidič, který má přednost v jízdě, musel náhle změnit směr nebo rychlost jízdy", r: 2, cat: "zbytek" },
+{ q: "2. Dát přednost v jízdě znamená povinnost řidiče", a: "a) počínat si tak, aby řidič, který má přednost v jízdě, věděl, že nebude v jízdě omezen", b: "b) počínat si tak, aby řidič, který má přednost v jízdě, nemusel ani mírně zpomalit", c: "c) nezahájit jízdu nebo jízdní úkon nebo v nich nepokračovat, jestliže by řidič, který má přednost v jízdě, musel náhle změnit směr nebo rychlost jízdy", r: 2, cat: "zbytek" },
+{ q: "3. Nesmět omezit znamená povinnost počínat si tak, aby", a: "a) jiný účastník provozu na pozemních komunikacích nemusel náhle změnit směr nebo rychlost jízdy", b: "b) jinému účastníku provozu na pozemních komunikacích nevzniklo žádné nebezpečí", c: "c) jinému účastníku provozu na pozemních komunikacích nebylo nijak překáženo", r: 2, cat: "zbytek" },
+{ q: "4. Nesmět omezit znamená povinnost počínat si tak, aby", a: "a) jiný řidič mohl bezpečně zastavit vozidlo", b: "b) druhý řidič nemusel náhle snížit rychlost jízdy nebo zastavit vozidlo", c: "c) jinému účastníku provozu na pozemních komunikacích nebylo nijak překáženo", r: 2, cat: "zbytek" },
+{ q: "5. Nesmět ohrozit znamená povinnost počínat si tak, aby", a: "a) jinému účastníku provozu na pozemních komunikacích nevzniklo žádné nebezpečí", b: "b) druhý řidič nemusel zastavit vozidlo", c: "c) žádný řidič nemusel ani mírně snížit rychlost jízdy", r: 0, cat: "zbytek" },
+{ q: "6. Nesmět ohrozit znamená povinnost počínat si tak, aby", a: "a) jinému účastníku provozu na pozemních komunikacích nijak nepřekážel", b: "b) jinému účastníku provozu na pozemních komunikacích nevzniklo žádné nebezpečí", c: "c) jinému účastníku provozu nepoškodil vozidlo", r: 1, cat: "zbytek" },
+{ q: "7. Zastavit znamená", a: "a) uvést vozidlo do klidu na dobu nezbytně nutnou k neprodlenému nastoupení nebo vystoupení přepravovaných osob anebo k neprodlenému naložení nebo složení nákladu", b: "b) povinnost řidiče nepokračovat v jízdě a zajistit vozidlo proti pohybu", c: "c) přerušit jízdu z důvodu nezávislého na vůli řidiče, například při poruše vozidla, na křižovatce", r: 0, cat: "zbytek" },
+{ q: "8. Pokud řidič provádí zastavení, rozumí se tím uvedení vozidla do klidu na dobu nezbytně nutnou k", a: "a) nastoupení nebo vystoupení přepravovaných osob anebo naložení nebo složení nákladu pokud řidič neopustí vozidlo", b: "b) nastoupení nebo vystoupení přepravovaných osob anebo naložení nebo složení nákladu v trvání maximálně 3 minut", c: "c) neprodlenému nastoupení nebo vystoupení přepravovaných osob anebo k neprodlenému naložení nebo složení nákladu", r: 2, cat: "zbytek" },
+{ q: "9. Stát znamená", a: "a) uvést vozidlo do klidu nad dobu dovolenou pro zastavení", b: "b) přerušit jízdu z důvodu nezávislého na vůli řidiče, například při závadě na vozidle", c: "c) uvést vozidlo do klidu na dobu nezbytně nutnou k neprodlenému naložení nebo složení nákladu", r: 0, cat: "zbytek" },
+{ q: "10. Připojovací pruh je", a: "a) jízdní pruh vyhrazený jen pro vozidla hromadné dopravy osob", b: "b) přídatný jízdní pruh určený pro zařazování vozidel do jízdního proudu průběžného pruhu", c: "c) jízdní pruh určený pro pomalá vozidla, která nemohou v daném úseku dosáhnout okamžité rychlosti nejméně 60 km/h", r: 1, cat: "zbytek" },
+{ q: "11. Silnice pro motorová vozidla je", a: "a) každá pozemní komunikace o nejméně dvou jízdních pruzích v jednom směru jízdy, pokud vede mimo obec", b: "b) každá silnice I. třídy", c: "c) pozemní komunikace označená dopravní značkou „Silnice pro motorová vozidla\"", r: 2, cat: "zbytek" },
+{ q: "12. Svítí-li na křižovatce světlo signálu se žlutým světlem \"Pozor!\" přerušovaně", a: "a) je to signál znamenající pro řidiče volný průjezd křižovatkou", b: "b) jedná se o křižovatku, kde přednost v jízdě není upravena dopravními značkami", c: "c) nejde o křižovatku s provozem řízeným světelnými signály", r: 2, cat: "zbytek" },
+{ q: "13. Signál dvou vedle sebe umístěných střídavě přerušovaných červených světel znamená pro řidiče", a: "a) povinnost zastavit vozidlo před světelným signalizačním zařízením", b: "b) povinnost snížit rychlost jízdy v úseku výjezdu vozidel hasičských záchranných sborů na maximálně 30 km/h", c: "c) možnost pokračovat v jízdě se zvýšenou opatrností", r: 0, cat: "zbytek" },
+{ q: "14. Před železničním přejezdem", a: "a) nesmí řidič řadit rychlostní stupně", b: "b) si musí řidič počínat zvláště opatrně, zejména se přesvědčit, zda může železniční přejezd bezpečně přejet", c: "c) musí řidič vždy zastavit, aby se přesvědčil, zda může železniční přejezd bezpečně přejet", r: 1, cat: "zbytek" },
+{ q: "15. Při řízení provozu na křižovatce policistou je povinen řidič při pokynu „STŮJ!\" zastavit vozidlo", a: "a) na takovém místě, kde bude mít dobrý výhled do křižovatky", b: "b) před hranicí křižovatky", c: "c) před dopravní značkou označují danou křižovatku", r: 1, cat: "zbytek" },
+{ q: "16. Řidič nesmí vjíždět na železniční přejezd", a: "a) bez rozsvícených potkávacích světel", b: "b) je-li již vidět nebo slyšet přijíždějící vlak nebo jiné drážní vozidlo nebo je-li slyšet jeho houkání nebo pískání; toto neplatí, svítí-li přerušované bílé světlo signálu přejezdového zabezpečovacího zařízení", c: "c) vyšší rychlostí než 30 km/h", r: 1, cat: "zbytek" },
+{ q: "17. Má-li policista pravou paži předpaženou a levou upaženou, znamená to „STŮJ!\" pro řidiče přijíždějící", a: "a) směrem k zádům a pravému boku policisty", b: "b) k levému boku policisty", c: "c) směrem k čelu policisty", r: 0, cat: "zbytek" },
+{ q: "18. Řidič nesmí při přejíždění železničního přejezdu", a: "a) předjíždět", b: "b) vjíždět na přejezd bez rozsvícených dálkových světel", c: "c) nikdy překročit rychlost jízdy 30 km/h", r: 0, cat: "zbytek" },
+{ q: "19. Před železničním přejezdem si musí řidič", a: "a) počínat zvláště opatrně, zejména se přesvědčit, zda může železniční přejezd bezpečně přejet", b: "b) rozsvítit dálková světla pro lepší viditelnost vlastního vozidla", c: "c) přeřadit na nižší převodový stupeň a snížit rychlost jízdy na 30 km/h", r: 0, cat: "zbytek" },
+{ q: "20. Signál „Přerušované žluté světlo\" užitý společně s dopravní značkou nebo dopravním zařízením", a: "a) zdůrazňuje význam dopravní značky nebo dopravního zařízení", b: "b) informuje řidiče o dočasné neplatnosti dopravní značky nebo dopravního zařízení", c: "c) znamená pro řidiče povinnost snížit rychlost nebo zastavit vozidlo před světelným signalizačním zařízením", r: 0, cat: "zbytek" },
+{ q: "21. Dopravní značka „Přechod pro chodce\"", a: "a) upozorňuje na přechod pro chodce, který by řidič jinak neočekával a který není viditelný z dostatečné vzdálenosti", b: "b) v obci je vždy umístěna před přechodem pro chodce", c: "c) upozorňuje na přechod pro chodce pouze v případě, kdy není vyznačen vodorovnou dopravní značkou", r: 0, cat: "zbytek" },
+{ q: "22. Přenosné svislé dopravní značky jsou nadřazeny", a: "a) všem dopravním značkám", b: "b) vodorovným dopravním značkám", c: "c) světelným signálům", r: 0, cat: "zbytek" },
+{ q: "23. Směrový sloupek červený levý i pravý vyznačují", a: "a) vyústění účelové komunikace na jinou pozemní komunikaci", b: "b) upozorňují na místa se zvýšeným nebezpečím námrazy", c: "c) stanovují povinnost řidiče dát přednost v jízdě řidičům přijíždějícím zprava", r: 0, cat: "zbytek" },
+{ q: "24. Dopravní značka „Sněhové řetězy\"", a: "a) přikazuje řidiči motorového vozidla o třech a více kolech pokračovat v jízdě až po nasazení sněhových (protiskluzových) řetězů na nejméně dvě hnací kola. Povinnost se nevztahuje na vozidla, která jsou vybavena pneumatikami s protiskluzovými hroty", b: "b) přikazuje řidiči motorového vozidla pokračovat v jízdě až po nasazení sněhových (protiskluzových) řetězů na všechna kola", c: "c) doporučuje řidiči motorového vozidla pokračovat v jízdě až po nasazení sněhových (protiskluzových) řetězů", r: 0, cat: "zbytek" },
+{ q: "25. Dojde-li při jízdě v tunelu k poruše vozidla nebo k dopravní nehodě, je řidič povinen neprodleně", a: "a) vypnout motor, a je-li k vytápění vozidla použito nezávislého topení, vypnout i toto topení", b: "b) opustit tunel", c: "c) vypnout osvětlení vozidla", r: 0, cat: "zbytek" },
+{ q: "26. Dojde-li při jízdě v tunelu k poruše vozidla nebo k dopravní nehodě, je řidič povinen", a: "a) okamžitě zahájit opravu vozidla", b: "b) neprodleně odejít na místo určené k soustředění osob", c: "c) neprodleně učinit vhodná opatření, aby nebyla ohrožena bezpečnost provozu na pozemních komunikacích v tunelu; vyžadují-li to okolnosti, je oprávněn zastavovat jiná vozidla", r: 2, cat: "zbytek" },
+{ q: "27. Vzduchový vítr nebo náraz vzniklý při předjíždění", a: "a) nemá vliv na předjížděná vozidla", b: "b) je nebezpečný pro stabilitu předjížděných vozidel, zejména pak vozidel jednostopých", c: "c) je nebezpečný pouze pro jednostopá vozidla", r: 1, cat: "zbytek" },
+{ q: "28. Zvýšené riziko ztráty přilnavosti pneumatik a následného smyku za deště hrozí", a: "a) na silnicích nižší třídy", b: "b) na silnici s betonovým povrchem", c: "c) v úseku s vyjetými kolejemi", r: 2, cat: "zbytek" },
+{ q: "29. Při předjíždění cyklisty", a: "a) řidič dává znamení o změně směru jízdy dle svého uvážení", b: "b) pokud řidič nemění směr jízdy, znamení o změně směru jízdy nedává", c: "c) řidič musí dát znamení o změně směru jízdy", r: 2, cat: "zbytek" },
+{ q: "30. Řidič je povinen snížit rychlost jízdy nebo zastavit vozidlo před přechodem pro chodce", a: "a) sníží-li rychlost jízdy nebo zastaví-li vozidlo před přechodem pro chodce i řidiči ostatních vozidel jedoucích stejným směrem", b: "b) snižují-li rychlost jízdy nebo zastavují-li před přechodem řidiči vozidel jedoucí v protisměru", c: "c) pokud zastavilo v protisměru před přechodem pro chodce jiné vozidlo", r: 0, cat: "zbytek" },
+{ q: "31. Účastníci dopravní nehody jsou povinni", a: "a) neprodleně odstranit vozidla poškozená při nehodě na místo ležící mimo silnici", b: "b) neprodleně zastavit ostatní vozidla až do doby, než se na místo nehody dostaví příslušník policie", c: "c) učinit vhodná opatření, aby nebyla ohrožena bezpečnost provozu na pozemních komunikacích v místě dopravní nehody; vyžadují-li to okolnosti, jsou oprávněni zastavovat jiná vozidla", r: 2, cat: "zbytek" },
+{ q: "32. Přejíždět do jiného jízdního pruhu smí řidič jen tehdy, pokud dává znamení o změně směru jízdy", a: "a) a dá-li přednost v jízdě řidiči jedoucímu v jízdním pruhu, do kterého přejíždí", b: "b) a neohrozí-li a neomezí-li řidiče jedoucího v jízdním pruhu, do kterého přejíždí", c: "c) a není-li v jeho dohledné vzdálenosti v tomto jízdním pruhu jiné vozidlo", r: 1, cat: "zbytek" },
+{ q: "33. Řidič smí vjíždět na dálnici a na silnici pro motorová vozidla a z nich vyjíždět", a: "a) kdekoliv, nesmí však ohrozit ani omezit řidiče po nich jedoucí", b: "b) maximální rychlostí 90 km/h", c: "c) jen na místech k tomu určených", r: 2, cat: "zbytek" },
+{ q: "34. Do pěší zóny je povolen vjezd vozidlům", a: "a) vyznačeným ve spodní části dopravní značky „Pěší zóna\" a vozidlům osob, které mají za značkou bydliště nebo sídlo", b: "b) vyznačeným ve spodní části dopravní značky „Pěší zóna\" a vozidlům ozbrojených sil a sborů", c: "c) vyznačeným ve spodní části dopravní značky „Pěší zóna\"", r: 2, cat: "zbytek" },
+{ q: "35. Zadní světla do mlhy musí řidič", a: "a) užít jen pokud rychlost jízdy nepřekročí 50 km/h", b: "b) užít jen společně s předními světly do mlhy", c: "c) za mlhy, snížení nebo hustého deště užít vždy", r: 2, cat: "zbytek" },
+{ q: "36. Svítí-li zvláštní výstražné světlo modré nebo modré a červené barvy na stojícím vozidle, musí řidiči ostatních vozidel", a: "a) snížit rychlost jízdy na maximálně 50 km/h", b: "b) vždy zastavit vozidlo", c: "c) podle okolností snížit rychlost jízdy a popřípadě i zastavit vozidlo", r: 2, cat: "zbytek" },
+{ q: "37. Řidič motorového vozidla, které je povinně vybaveno přenosným trojúhelníkem, musí při nouzovém stání mimo obec tento trojúhelník umístit", a: "a) na okraj vozovky ve vzdálenosti nejméně 50 metrů za vozidlem, na dálnici nejméně 100 m za vozidlem", b: "b) na střed vozovky svého jízdního pruhu ve vzdálenosti nejméně 50 metrů za vozidlem, na dálnici nejméně 100 m za vozidlem", c: "c) na střechu vozidla, odkud bude zezadu dobře viditelný", r: 0, cat: "zbytek" },
+{ q: "38. Řidič nesmí snížit náhle rychlost jízdy nebo náhle zastavit", a: "a) s výjimkou případu neprodleného nastoupení nebo vystoupení přepravovaných osob", b: "b) s výjimkou případu zkoušení brzd", c: "c) pokud to nevyžaduje bezpečnost provozu na pozemních komunikacích", r: 2, cat: "zbytek" },
+{ q: "39. V obytné a pěší zóně smí řidič jet rychlostí nejvýše", a: "a) 20 km/h", b: "b) 25 km/h", c: "c) 30 km/h", r: 0, cat: "zbytek" },
+{ q: "40. Řidič, který při předjíždění vybočuje ze směru své jízdy", a: "a) nemusí dávat znamení o změně směru jízdy, pokud při předjíždění neomezí ani neohrozí řidiče jedoucí za ním", b: "b) dává znamení o změně směru jízdy jen tehdy, pokud jsou na dohlednou vzdálenost další účastníci silničního provozu", c: "c) musí dávat znamení o změně směru jízdy a nesmí ohrozit řidiče jedoucí za ním", r: 2, cat: "zbytek" },
+{ q: "41. Řidič, který se po předjetí zařazuje před vozidlo, které předjel", a: "a) může omezit řidiče vozidla, které předjel, ale musí dávat znamení o změně směru jízdy", b: "b) nemusí dávat znamení o změně směru jízdy, pokud neomezí řidiče vozidla, které předjel", c: "c) musí dávat znamení o změně směru jízdy a nesmí ohrozit ani omezit řidiče vozidla, které předjel", r: 2, cat: "zbytek" },
+{ q: "42. Řidič nesmí předjíždět", a: "a) nemá-li před sebe rozhled na takovou vzdálenost, která je nutná k bezpečnému předjetí", b: "b) pokud před tím nedal zvukové výstražné znamení", c: "c) pokud nemá před sebe rozhled na vzdálenost alespoň 100 m", r: 0, cat: "zbytek" },
+{ q: "43. Řidič nesmí předjíždět", a: "a) na křižovatce s řízeným provozem při světelném signálu nebo pokynu „VOLNO\"", b: "b) na přechodu pro chodce a bezprostředně před ním v případě, že se na něm vyskytují chodci", c: "c) na přechodu pro chodce nebo na přejezdu pro cyklisty a bezprostředně před nimi", r: 2, cat: "zbytek" },
+{ q: "44. Přepravované věci musí být ve vozidle umístěny tak,", a: "a) aby nepřekážely v rychlém opuštění vozidla, například v případě dopravní nehody", b: "b) aby v případě dopravní nehody nemohlo dojít k jejich poškození", c: "c) aby neomezovaly a neohrožovaly řidiče nebo osoby přepravované ve vozidle a nebránily výhledu z místa řidiče", r: 2, cat: "zbytek" },
+{ q: "45. Řidič odbočující vlevo se musí zařadit co nejdále vlevo v části vozovky určené pro jeho směr jízdy", a: "a) přitom nebere ohled na šířku vozovky", b: "b) s ohledem na rozměry vozidla nebo nákladu a šířku vozovky", c: "c) přitom nebere ohled na rozměry vozidla", r: 1, cat: "zbytek" },
+{ q: "46. Přečnívá-li za snížené viditelnosti náklad z boku u motorového vozidla nebo jízdní soupravy vnější okraj obrysových světel o více než 400 mm, musí být přečnívající konec nákladu označen", a: "a) vpředu neoslňujícím bílým světlem a bílou odrazkou a vzadu červeným světlem a červenou odrazkou. Odrazky nesmějí být trojúhelníkového tvaru", b: "b) alespoň červeným praporkem o rozměrech nejméně 300 x 300 mm", c: "c) vpředu bílým světlem a trojúhelníkovou bílou odrazkou a vzadu červeným světlem a trojúhelníkovou červenou odrazkou", r: 0, cat: "zbytek" },
+{ q: "47. Předepsaným způsobem musí být označen náklad, který přečnívá vozidlo vpředu nebo vzadu", a: "a) o více než 1 metr", b: "b) o více než 1,25 m", c: "c) o více než 1,5 m", r: 0, cat: "zbytek" },
+{ q: "48. Zraněný si po dopravní nehodě ztěžuje na bolesti břicha a pocit žízně", a: "a) podáváme mu jen studené nápoje", b: "b) podáváme mu dostatek vlažných nápojů", c: "c) nepodáváme mu žádné nápoje", r: 2, cat: "zbytek" },
+{ q: "49. Při nakládání nebo skládání nákladu na pozemní komunikaci", a: "a) musí být náklad naložen nebo složen co nejrychleji a tak, aby nebyla ohrožena bezpečnost provozu na pozemních komunikacích", b: "b) musí osoby nakládající nebo skládající náklad používat výstražnou reflexní vestu", c: "c) musí být přibrána způsobilá a náležitě poučená osoba, která v tomto případě má právo řídit provoz v místě nakládky", r: 0, cat: "zbytek" },
+{ q: "50. Nakládání či skládání nákladu na pozemní komunikaci", a: "a) je zakázáno, povolení uděluje příslušný útvar Policie České republiky", b: "b) je dovoleno jen tehdy, nelze-li to provést mimo pozemní komunikaci", c: "c) je zakázáno, povolení uděluje vlastník komunikace", r: 1, cat: "zbytek" }, 
+  // PŘEDPISY (otázky 51 - 100)
+{ q: "51. Jak se zachováte při kolapsovém stavu, kdy postižený upadne a ztrácí vědomí", a: "a) ihned zahájím resuscitaci", b: "b) postiženého posadím a zavolám záchrannou službu", c: "c) zvednu nohy postiženého a zajistím volné dýchací cesty", r: 2, cat: "zbytek" },
+{ q: "52. Při stání musí zůstat volný alespoň jeden jízdní pruh široký nejméně", a: "a) 3 m, pro každý směr jízdy", b: "b) 3 m, společný pro oba směry jízdy", c: "c) 2,5 m, společný pro oba směry jízdy", r: 0, cat: "zbytek" },
+{ q: "53. Při zastavení musí zůstat volný alespoň jeden jízdní pruh široký nejméně", a: "a) 2,5 m, určený pro každý směr jízdy samostatně", b: "b) 3 m, určený pro každý směr jízdy samostatně", c: "c) 3 m, pro oba směry jízdy", r: 2, cat: "zbytek" },
+{ q: "54. Zastavit a stát kolmo, popřípadě šikmo k okraji pozemní komunikace nebo zastavit v druhé řadě, smí řidič vozidla o celkové hmotnosti", a: "a) nepřevyšující 3500 kg pouze mimo obec", b: "b) nad 3500 kg pouze za nesnížené viditelnosti", c: "c) nepřevyšující 3500 kg v obci", r: 2, cat: "zbytek" },
+{ q: "55. Řidič nesmí zastavit a stát", a: "a) v připojovacím nebo odbočovacím pruhu", b: "b) v odbočovacím pruhu, ve vzdálenosti kratší než 30 m od místa jeho připojení k průběžnému pruhu", c: "c) v připojovacím pruhu, ve vzdálenosti kratší než 30 m před místem připojení k průběžnému pruhu", r: 0, cat: "zbytek" },
+{ q: "56. Řidič nesmí zastavit a stát na železničním přejezdu, v tunelu a v podjezdu a ve vzdálenosti kratší než", a: "a) 15 m před nimi a 15 m za nimi", b: "b) 5 m před nimi a 5 m za nimi", c: "c) 15 m před nimi a 5 m za nimi", r: 0, cat: "zbytek" },
+{ q: "57. První pomoc je povinen poskytnout", a: "a) každý, kdo tak může učinit bez nebezpečí pro sebe nebo jiného", b: "b) jen ten, kdo prošel jakýmkoli zdravotnickým školením", c: "c) každý, pokud již dosáhl věku 18 let", r: 0, cat: "zbytek" },
+{ q: "58. U poraněného s podezřením na úraz páteře", a: "a) smím s poraněným manipulovat bez omezení", b: "b) manipuluji s poraněným co nejméně, pouze v souvislosti se zajištěním životních funkcí", c: "c) s poraněným v žádném případě nehýbu", r: 1, cat: "zbytek" },
+{ q: "59. Při vlečení motorového vozidla na tyči", a: "a) se smí jet rychlostí nejvýše 80 km/h", b: "b) musí být rozsvícena u vlečeného vozidla parkovací světla a zapnuto výstražné světelné zařízení", c: "c) musí být délka tyče taková, aby vzdálenost mezi vozidly nebyla menší než 1 m a větší než 6 m", r: 2, cat: "zbytek" },
+{ q: "60. Při vlečení motorového na laně musí být jeho délka taková, aby vzdálenost mezi vozidly nebyla", a: "a) menší než 2,5 m a větší než 6 m", b: "b) menší než 2 m a větší než 5 m", c: "c) menší než 1 m a větší než 6 m", r: 0, cat: "zbytek" },
+{ q: "61. Při vlečení motorového vozidla se smí jet rychlostí nejvýše", a: "a) 50 km/h", b: "b) 60 km/h, při jízdě na dálnici a silnici pro motorová vozidla nejvýše 80 km/h", c: "c) 60 km/h", r: 2, cat: "zbytek" },
+{ q: "62. Motorové vozidlo se smí vléci na laně pouze tehdy", a: "a) má-li bez závad řízení a účinné brzdy", b: "b) má-li bez závad řízení a osvětlení vozidla", c: "c) má-li účinné brzdy a vnější osvětlení vozidla", r: 0, cat: "zbytek" },
+{ q: "63. Motorové vozidlo se smí vléci na tyči pouze tehdy", a: "a) má-li účinné vnější osvětlení vozidla", b: "b) má-li účinné brzdy", c: "c) má-li bez závad řízení", r: 2, cat: "zbytek" },
+{ q: "64. Pokud při vlečení na tyči nemá vlečené vozidlo účinné brzdy, smí se vléci jen tehdy, pokud jeho okamžitá hmotnost není vyšší", a: "a) než 1,5násobek okamžité hmotnosti tažného (vlečného) vozidla", b: "b) než okamžitá hmotnost tažného (vlečného) vozidla", c: "c) než 2,5násobek okamžité hmotnosti tažného (vlečného) vozidla", r: 1, cat: "zbytek" },
+{ q: "65. Vléci na laně nebo na tyči se smí", a: "a) maximálně dvě vlečená vozidla", b: "b) motorové vozidlo s návěsem", c: "c) motorové vozidlo s přívěsem", r: 1, cat: "zbytek" },
+{ q: "66. Za motorovým vozidlem s přívěsem", a: "a) se smí vléci jiné motorové vozidlo", b: "b) se nesmí vléci jiné motorové vozidlo", c: "c) se smí vléci jiné motorové vozidlo, pokud jeho maximální přípustná hmotnost nepřesahuje 3 500 kg", r: 1, cat: "zbytek" },
+{ q: "67. Řidiči vlečného a vlečeného vozidla jsou povinni si předem dohodnout", a: "a) způsob dorozumívání během jízdy", b: "b) maximální rychlost jízdy", c: "c) maximální rychlost jízdy a trasu, kterou pojedou", r: 0, cat: "zbytek" },
+{ q: "68. Řidič smí jet jen takovou rychlostí, aby byl schopen zastavit vozidlo", a: "a) na vzdálenost na kterou má rozhled", b: "b) na vzdálenost maximálně 100 m", c: "c) na vzdálenost odpovídající jeho schopnostem a zkušenostem", r: 0, cat: "zbytek" },
+{ q: "69. Ten kdo se v rozporu se zákonem nepodrobil pravidelné lékařské prohlídce a není proto držitelem platného posudku o zdravotní způsobilosti", a: "a) je zdravotně nezpůsobilý k řízení motorových vozidel", b: "b) ztrácí řidičské oprávnění", c: "c) je zdravotně způsobilý k řízení motorových vozidel do doby, než se pravidelné lékařské prohlídce podrobí, nejdéle však po dobu šesti měsíců", r: 0, cat: "zbytek" },
+{ q: "70. Činná plocha pláště pneumatiky v provozu musí mít po celém obvodu a v celé šíři vrchního běhounou jasně viditelný dezén s hloubkou hlavních dezénových drážek", a: "a) u osobních vozidel 1,5 mm a u nákladních vozidel 2,0 mm", b: "b) u všech vozidel nejméně 1,0 mm", c: "c) u mopedů nejméně 1,0 a u vozidel ostatních kategorií nejméně 1,6 mm", r: 2, cat: "zbytek" },
+{ q: "71. Řídit vozidlo ozbrojených sil samostatně může osoba, která", a: "a) ovládá řízení daného vozidla", b: "b) je držitelem alespoň příslušného řidičského oprávnění vyznačeného v řidičském průkazu", c: "c) je držitelem příslušného řidičského oprávnění a osvědčení k řízení vozidel ozbrojených sil a je na daný typ vozidla zaškolena", r: 2, cat: "zbytek" },
+{ q: "72. Při řízení vozidla ozbrojených sil musí mít řidič u sebe", a: "a) příslušný řidičský průkaz a osvědčení k řízení vozidel ozbrojených sil příslušné skupiny", b: "b) provozní sešit nebo technický průkaz vozidla", c: "c) příslušný řidičský průkaz a alespoň vojenský průkaz vojáka", r: 0, cat: "zbytek" },
+{ q: "73. Osvědčení k řízení vozidel ozbrojených sil je platné pouze s", a: "a) příslušným řidičským průkazem", b: "b) vojenským průkazem vojáka", c: "c) občanským průkazem", r: 0, cat: "zbytek" },
+{ q: "74. Řidič vozidla ozbrojených sil je voják nebo občanský zaměstnanec, který", a: "a) řídí vozidlo ozbrojených sil na základě nařízení, rozkazu nebo pokynu nadřízeného (velitele) a je odborně a zdravotně způsobilý", b: "b) je držitelem alespoň příslušného řidičského oprávnění vyznačeného v řidičském průkazu", c: "c) ovládá řízení daného vozidla a je držitelem alespoň příslušného řidičského oprávnění vyznačeného v řidičském průkazu", r: 0, cat: "zbytek" },
+{ q: "75. Předat řízení vozidla ozbrojených sil lze jen osobě, která", a: "a) je držitelem příslušného řidičského oprávnění a osvědčení k řízení vozidel ozbrojených sil", b: "b) je držitelem alespoň příslušného řidičského oprávnění vyznačeného v řidičském průkazu", c: "c) ovládá řízení daného vozidla ozbrojených sil", r: 0, cat: "zbytek" },
+{ q: "76. Použití soukromého vozidla ke služební nebo pracovní cestě může velitel povolit za těchto podmínek", a: "a) pro soukromé vozidlo je uzavřeno pojištění odpovědnosti za škodu způsobenou provozem vozidla a havarijní pojištění vozidla", b: "b) pro soukromé vozidlo je uzavřeno pojištění odpovědnosti za škodu způsobenou provozem vozidla", c: "c) pro soukromé vozidlo je uzavřeno pojištění odpovědnosti za škodu způsobenou provozem vozidla nebo havarijní pojištění", r: 1, cat: "zbytek" },
+{ q: "77. V osobním automobilu se sejmutou nebo shrnutou, plachtovou střechou", a: "a) lze přepravovat osoby i na místech, která nejsou vybavena bezpečnostním pásem", b: "b) nelze přepravovat osoby místech, která nejsou vybavena bezpečnostním pásem. O výjimce může rozhodnout velitel, učitel nebo řídící výcviku", c: "c) nelze přepravovat osoby na místech, která nejsou vybavena bezpečnostním pásem", r: 1, cat: "zbytek" },
+{ q: "78. Na veřejně přístupné komunikaci nebo parkovišti lze vozidlo ozbrojených sil parkovat výjimečně", a: "a) přitom vozidlo musí být vybaveno elektronickým nebo mechanickým zařízením proti neoprávněnému použití vozidla", b: "b) přitom vozidlo musí být vybaveno elektronickým a mechanickým zařízením proti neoprávněnému použití vozidla", c: "c) přitom vozidlo musí být vybaveno elektronickým zařízením proti neoprávněnému použití vozidla („alarmem\")", r: 0, cat: "zbytek" },
+{ q: "79. Vojenská policie", a: "a) nesmí zastavovat a kontrolovat vozidla ozbrojených sil mimo vojenské objekty", b: "b) smí zastavovat a kontrolovat vozidla ozbrojených sil pouze za přítomnosti policie ČR", c: "c) má právo zastavovat a kontrolovat vozidla ozbrojených sil a jejich řidiče ve vojenských objektech i mimo ně", r: 2, cat: "zbytek" },
+{ q: "80. Vojenská policie má právo", a: "a) zastavovat a kontrolovat vozidla ozbrojených sil, a jejich řidiče", b: "b) zastavovat a kontrolovat vozidla ozbrojených sil, ale pouze ve vojenské objektu", c: "c) zastavovat vozidla ozbrojených sil a kontrolovat jejich řidiče jen za přítomnosti policie ČR", r: 0, cat: "zbytek" },
+{ q: "81. Příslušník vojenské pořádkové služby je oprávněn", a: "a) zastavovat vozidla ozbrojených sil, jejichž řidiči hrubým způsobem porušili dopravní kázeň pouze za přítomnosti vojenské policie nebo policie ČR", b: "b) zastavovat vozidla ozbrojených sil, jejichž řidiči hrubým způsobem porušili dopravní kázeň", c: "c) zastavovat a kontrolovat vozidla ozbrojených sil a jejich řidiče, nesmí však kontrolovat přepravovaný materiál", r: 1, cat: "zbytek" },
+{ q: "82. Dopravní nehodu vozidla ozbrojených sil ve vojenském objektu, při které došlo ke zranění, je řidič povinen oznámit", a: "a) veliteli jednotky a dozorčímu parku", b: "b) pouze Vojenské policii", c: "c) provozovateli vozidla a Vojenské policii", r: 2, cat: "zbytek" },
+{ q: "83. Dopravní nehodu vozidla ozbrojených sil mimo vojenský objekt je řidič povinen oznámit", a: "a) provozovateli vozidla a ve stanovených případech i Policii ČR", b: "b) pouze Vojenské policii", c: "c) veliteli jednotky a dozorčímu parku", r: 0, cat: "zbytek" },
+{ q: "84. Příslušník vojenské pořádkové služby je oprávněn", a: "a) zabránit v jízdě řidiči vojenského vozidla, které vykazuje zjevnou závadu ohrožující bezpečnost ostatních účastníků provozu", b: "b) povolit řidiči vojenského vozidla, které vykazuje zjevnou závadu ohrožující bezpečnost ostatních účastníků provozu, aby pokračoval sníženou rychlostí pouze do nejbližšího místa opravy vozidla", c: "c) podrobit vozidlo nebo jízdní soupravu kontrole technického stavu", r: 0, cat: "zbytek" },
+{ q: "85. Řidič vozidla ozbrojených sil je povinen podrobit vozidlo nebo jízdní soupravu kontrole technického stavu na výzvu", a: "a) policisty a strážníka obecní policie", b: "b) policisty nebo vojenského policisty", c: "c) policisty a celníka", r: 1, cat: "zbytek" },
+{ q: "86. Při kontrole vozidla příslušníkem vojenské pořádkové služby", a: "a) se pokyny příslušníka vojenské pořádkové služby netýkají velitele vozidla, ani ostatních osob ve vozidle", b: "b) příslušník vojenské pořádkové služby není oprávněn kontrolovat vozidla ozbrojených sil", c: "c) řidič, velitel vozu a ostatní osoby ve vozidle postupují podle pokynů příslušníka vojenské pořádkové služby", r: 2, cat: "zbytek" },
+{ q: "87. Používání vozidel ozbrojených sil v uzavřeném objektu stanovuje", a: "a) velitel objektu", b: "b) podmínky vjezdu, výjezdu a kontroly vozidel stanovuje velitel objektu, úpravu řízení provozu pak stanovuje Vojenská policie", c: "c) Vojenská policie", r: 0, cat: "zbytek" },
+{ q: "88. Po sdělení vojenského policisty o provedení kontroly je řidič vozidla ozbrojených sil povinen", a: "a) zastavit motor a zajistit vozidlo proti pohybu a postupovat podle jeho pokynů", b: "b) dbát jeho pokynů, pouze pokud je vojenský policista vyšší hodnosti", c: "c) dbát jeho pokynů, pokud se vojenský policista prokáže plnou mocí k provedení kontroly", r: 0, cat: "zbytek" },
+{ q: "89. Je Vojenský policista oprávněn zakázat s okamžitou platností další používání vozidla ozbrojených sil pro závady ohrožující bezpečnost silničního provozu", a: "a) není oprávněn, ale provede zápis do jízdního dokladu vozidla", b: "b) není oprávněn, ale upozorní řidiče a povolí nouzové dojetí vozidla", c: "c) ano je oprávněn zakázat další použití vozidla", r: 2, cat: "zbytek" },
+{ q: "90. Řidiči může Vojenská policie odejmout osvědčení k řízení vozidel ozbrojených sil", a: "a) jestliže řidič opakovaně hrubým způsobem porušil své povinnosti, nebo přestal splňovat podmínky, na základě kterých mu bylo osvědčení vydáno", b: "b) kdykoliv se dopustil dopravního přestupku", c: "c) nemůže, osvědčení k řízení vozidel ozbrojených sil se neodebírá", r: 0, cat: "zbytek" },
+{ q: "91. Vozidlo ozbrojených sil, kterému bylo pro závady v technické stavu zakázáno další používání nebo zadrženo osvědčení o technickém průkazu", a: "a) nesmí být dále provozováno", b: "b) může být dále provozováno, ale pouze ve vojenském objektu", c: "c) může být provozováno pouze se svolením náčelníka KTS", r: 0, cat: "zbytek" },
+{ q: "92. Přestupku na úseku ochrany před alkoholismem a jinými toxikomaniemi se dopustí ten", a: "a) kdo požije alkoholický nápoj nebo užije jinou návykovou látku v takové době před zahájením jízdy, že by v době jízdy ještě mohl být pod vlivem alkoholu nebo jiné návykové látky", b: "b) kdo požije alkoholický nápoj nebo užije jinou návykovou látku", c: "c) kdo převáží ve vozidle alkoholický nápoj nebo návykové látky", r: 0, cat: "zbytek" },
+{ q: "93. Podrobit se vyšetření, zda není ovlivněn alkoholem nebo jinou návykovou látkou, řidič vozidla ozbrojených sil", a: "a) je povinen pouze na výzvu policisty", b: "b) není povinen", c: "c) je povinen na výzvu zaměstnavatele, ošetřujícího lékaře, policisty, vojenského policisty a strážníka obecní policie", r: 2, cat: "zbytek" },
+{ q: "94. Řidič nesmí požít alkoholický nápoj", a: "a) během jízdy, nebo v takové době před jízdou, kdy by mohl být při řízení vozidla ovlivněn alkoholem", b: "b) pouze během jízdy; „zbytkový\" alkohol po předchozím požití alkoholu je přípustný", c: "c) minimálně po dobu 6 hodin před řízením vozidla", r: 0, cat: "zbytek" },
+{ q: "95. Řidič nesmí požít alkoholický nápoj nebo užit návykovou látku", a: "a) během jízdy", b: "b) bezprostředně po skončení jízdy", c: "c) ještě minimálně 6 hodin po ukončení jízdy", r: 0, cat: "zbytek" },
+{ q: "96. Řidič vozidla ozbrojených sil uvede příjmení velitele vozidla v jízdním dokladu", a: "a) po ukončení jízdy", b: "b) před zahájením jízdy", c: "c) příjmení velitele vozidla řidič neuvádí", r: 2, cat: "zbytek" },
+{ q: "97. Řidič vozidla ozbrojených sil je při řízení vozidla (tj. ve vozidle) podřízen", a: "a) veliteli vozidla jen pokud má tento stejnou nebo vyšší hodnost", b: "b) veliteli vozidla bez ohledu na jeho hodnost", c: "c) dozorčímu parku techniky", r: 1, cat: "zbytek" },
+{ q: "98. Okolnosti, které brání řidiči vozidla ozbrojených sil bezpečně řídit vozidlo", a: "a) je povinen včas oznámit nejbližšímu nadřízenému", b: "b) oznamuje podle svého rozhodnutí až bezprostředně před vznikem kritické situace", c: "c) vzhledem ke své právní odpovědnosti nemusí nikomu oznamovat", r: 0, cat: "zbytek" },
+{ q: "99. Řidič vozidla ozbrojených sil je povinen po návratu k útvaru hlásit události a závady, které vznikly během používání vozidla", a: "a) není povinen hlásit", b: "b) pouze náčelníkovi KTS", c: "c) podle směrnice pro používání vozidel u organizačního celku vydané provozovatelem", r: 2, cat: "zbytek" },
+{ q: "100. Řidič vozidla ozbrojených sil je povinen veškeré události v používání techniky (např. dopravní nehoda, technická havárie, zcizení vozidla nebo nákladu, porucha) hlásit", a: "a) pouze dozorčímu vchodu, který evidoval jeho odjezd z objektu kasáren", b: "b) podle směrnice pro používání vozidel vydané provozovatelem", c: "c) pouze náčelníkovi KTS", r: 1, cat: "zbytek" },
+// PŘEDPISY (otázky 101 - 150)
+{ q: "101. Převzetí řízení vozidla ozbrojených sil jiným řidičem při služební (pracovní) cestě", a: "a) se nezaznamenává v jízdním dokladu", b: "b) se neprodleně zaznamená v jízdním dokladu", c: "c) v tomto případě není dovoleno přebírat řízení", r: 1, cat: "zbytek" },
+{ q: "102. O předání řízení vozidla ozbrojených sil při služební (pracovní) cestě jinému řidiči", a: "a) rozhoduje velitel vozidla", b: "b) rozhodne řidič podle vzniklých okolností", c: "c) nelze rozhodnout, je zakázáno", r: 0, cat: "zbytek" },
+{ q: "103. Řidič vozidla ozbrojených sil", a: "a) po splnění dílčího úkolu uzavře jízdní doklad svým podpisem", b: "b) po zagarážování vozidla odevzdá jízdní doklad uživateli vozidla", c: "c) po splnění dílčího úkolu předloží jízdní doklad veliteli vozidla k uzavření", r: 0, cat: "zbytek" },
+{ q: "104. Jízdním dokladem vozidla je", a: "a) příkaz k použití techniky, deník vykonaných jízd, kniha provozu vojenské techniky", b: "b) technický průkaz vojenského vozidla", c: "c) řidičský průkaz a osvědčení k řízení vozidel ozbrojených sil", r: 0, cat: "zbytek" },
+{ q: "105. Řidič vozidla ozbrojených sil je povinen nejpozději po uplynutí maximální doby řízení, která činí 4,5 hod řízení přerušit a vykonat bezpečnostní přestávku v trvání", a: "a) nejméně 20 minut", b: "b) nejméně 30 minut", c: "c) délku přestávky se určí řidič sám, nejméně však 15 minut", r: 1, cat: "zbytek" },
+{ q: "106. Řidič vozidla ozbrojených sil je povinen přesně a čitelně vést stanovené záznamy o provozu vozidla", a: "a) v provozním sešitě vozidla", b: "b) v jízdním dokladu vozidla", c: "c) v zápisu o technickém stavu vozidla", r: 1, cat: "zbytek" },
+{ q: "107. Při znečištění pozemní komunikace po vyjetí vozidla z terénu je povinen zabezpečit očištění vozovky", a: "a) provozovatel vozidla", b: "b) řidič vozidla", c: "c) správce komunikace", r: 1, cat: "zbytek" },
+{ q: "108. Při znečištění pozemní komunikace používáním vozidla ozbrojených sil je řidič tohoto vozidla povinen", a: "a) bez ohledu na znečištění plnit dále dopravní úkol", b: "b) odstranit nečistoty z komunikace", c: "c) zabezpečit označení komunikace značkou „Nebezpečí smyku\"", r: 1, cat: "zbytek" },
+{ q: "109. Řidič vozidla ozbrojených sil o maximální přípustné hmotnosti převyšující 3 500 kg nesmí mít denní dobu řízení vozidla delší", a: "a) než 9 hodin přičemž tuto dobu lze nejvýše dvakrát týdně prodloužit na 10 hodin", b: "b) než 10 hodin", c: "c) než 11 hodin", r: 0, cat: "zbytek" },
+{ q: "110. Při přepravě zbraní, munice nebo výbušnin a provozu vozidel zvláštní důležitosti musí funkci velitele vozidla vykonávat", a: "a) vždy jiná osoba než řidič vozidla", b: "b) pouze voják v činné službě", c: "c) řidič vozidla", r: 0, cat: "zbytek" },
+{ q: "111. Velitel vozidla se určuje z řad vojáků v činné službě nebo občanských zaměstnanců", a: "a) jen pro vozidlo přepravující osoby", b: "b) jen pro vozidla určená velitelem", c: "c) pro každé vozidlo", r: 2, cat: "zbytek" },
+{ q: "112. Přeprava osob na ložné ploše vozidla ozbrojených sil", a: "a) je při plnění služebních úkolů povolena pro všechny zaměstnance AČR", b: "b) je povolena jen pro vojáky v činné službě", c: "c) je zakázána, povolení vydává provozovatel vozidla", r: 1, cat: "zbytek" },
+{ q: "113. Hrozí-li nebezpečí z prodlení, povoluje přepravu civilních osob ve vozidle ozbrojených sil", a: "a) provozovatel vozidla", b: "b) řidič", c: "c) velitel vozidla", r: 2, cat: "zbytek" },
+{ q: "114. Přepravovat na ložné ploše vozidla ozbrojených sil jiné osoby než vojáky v činné službě", a: "a) lze pouze při plnění úkolů civilní ochrany, integrovaného záchranného systému a živelní pohromě", b: "b) lze pouze při živelní pohromě", c: "c) lze, povolení vydává provozovatel vozidla", r: 0, cat: "zbytek" },
+{ q: "115. Ve vozidle ozbrojených sil je řidiči zakázáno", a: "a) poslouchat rádio", b: "b) konzumovat potraviny", c: "c) kouřit", r: 2, cat: "zbytek" },
+{ q: "116. Vykonává-li funkci velitele vozidla řidič, do příslušné kolonky v jízdním dokladu", a: "a) uvede příjmení velitele organické jednotky", b: "b) příjmení velitele vozidla v tomto případě neuvádí", c: "c) uvede své příjmení", r: 2, cat: "zbytek" },
+{ q: "117. Velitel vozidla je podřízen", a: "a) řidiči vozidla, ale jen během jízdy vozidla", b: "b) tomu kdo jej do funkce určil", c: "c) přepravovaným osobám, které jsou hodnostně nebo funkcí vyšší", r: 1, cat: "zbytek" },
+{ q: "118. Velitel vozidla je nadřízen", a: "a) všem osobám, které se ve vozidle přepravují", b: "b) pouze řidiči vozidla", c: "c) jen přepravovaným osobám, které jsou hodnostně nebo funkcí nižší", r: 0, cat: "zbytek" },
+{ q: "119. V případě, že velitel vozidla nebyl určen nadřízeným, stává se jím", a: "a) ten komu je vozidlo přiděleno k plnění služebních (pracovních) úkolů", b: "b) kterýkoliv voják v činné službě", c: "c) vždy řidič vozidla", r: 0, cat: "zbytek" },
+{ q: "120. Provozovatelem vozidla ozbrojených sil je", a: "a) velitel jednotky (roty), který má vozidlo v tabulkách počtů a účetní evidenci", b: "b) uživatel vozidla, který má vozidlo přiděleno k plnění stanoveného úkolu", c: "c) vedoucí organizačního celku", r: 2, cat: "zbytek" },
+{ q: "121. Proud vozidel ozbrojených sil tvoří nejméně", a: "a) 3 vozidla", b: "b) 4 vozidla", c: "c) 2 vozidla", r: 1, cat: "zbytek" },
+{ q: "122. Řidič může zaparkovat vozidlo ozbrojených sil v parku techniky svého útvaru", a: "a) pouze na místě vyhrazeném pro jeho vozidlo", b: "b) kdekoliv v prostoru vyhrazeném pro jeho jednotku", c: "c) podle vlastního uvážení tak, aby neohrožovalo bezpečnost provozu", r: 0, cat: "zbytek" },
+{ q: "123. Klíče od dveří kabin a spínacích skříněk vozidel ozbrojených sil se ukládají", a: "a) u dozorčího útvaru", b: "b) u řidičů, kteří mají vozidla převzata", c: "c) u dozorčího parku", r: 2, cat: "zbytek" },
+{ q: "124. Při jízdě vozidla ozbrojených sil do jiné posádky je řidič povinen zagarážovat vozidlo přednostně", a: "a) na vyhrazeném místě u vojenského útvaru, zpravidla určeného velitelem posádky", b: "b) na hlídaném parkovišti", c: "c) kdekoli, při dodržení pravidel silničního povozu", r: 0, cat: "zbytek" },
+{ q: "125. Vstupovat do parku techniky jednotlivě, je řidiči povoleno", a: "a) po předložení platného jízdního dokladu vozidla", b: "b) po předložení osvědčení k řízení vozidel ozbrojených sil", c: "c) po předložení řidičského průkazu", r: 0, cat: "zbytek" },
+{ q: "126. Vozidlo, které přepravuje nebezpečné věci (náklad)", a: "a) musí být označeno zvláštním výstražným světlem oranžové barvy", b: "b) musí být označeno oranžovými reflexními tabulkami a popř. bezpečnostními značkami, které odpovídají předpisům", c: "c) nemusí být označeno, stačí vybavení řidiče písemným prohlášením odesílatele o množství přepravovaného zboží", r: 1, cat: "zbytek" },
+{ q: "127. Základní pravidla provozu vozidel ozbrojených sil a povinnosti jednotlivých osob při něm stanovuje", a: "a) RMO č. 4/2018", b: "b) zákon číslo 219/1999 Sb., o ozbrojených silách České republiky", c: "c) služební předpis Zákl-1", r: 0, cat: "zbytek" },
+{ q: "128. Vozidlo ozbrojených sil předává řidiči do materiální péče", a: "a) náčelník KTS", b: "b) řidič, který měl vozidlo přiděleno", c: "c) velitel jednotky", r: 2, cat: "zbytek" },
+{ q: "129. Převzetí vozidla ozbrojených sil do materiální péče potvrzuje svým podpisem řidič", a: "a) v jízdním dokladu vozidla", b: "b) v zápisu o technickém stavu vozidla", c: "c) v provozním sešitě", r: 2, cat: "zbytek" },
+{ q: "130. Předání vozidla ozbrojených sil řidiči a jeho převzetí do materiální péče", a: "a) se provádí jen u bojových vozidel a vozidel kategorie VN", b: "b) potvrzuje řidič svým podpisem v provozním sešitě", c: "c) řidič svým podpisem nepotvrzuje, stačí uveřejnění v rozkaze velitele", r: 1, cat: "zbytek" },
+{ q: "131. Vozidlo ozbrojených sil, které vykazuje nadměrnou spotřebu paliva", a: "a) je zakázáno používat", b: "b) lze používat jen do nejbližší technické údržby, kdy musí být opraveno", c: "c) je zakázáno používat, dokud není provedena kontrola náčelníkem KTS, který rozhodne o jeho dalším používání", r: 0, cat: "zbytek" },
+{ q: "132. Pro přepravu nebezpečného nákladů v množství menším než stanoveném, vyňatém nebo omezeném množství", a: "a) nelze užít vozidlo, které nesplňuje stanovené podmínky", b: "b) nelze užít osobní vozidlo", c: "c) lze užít i osobní vozidlo, které nesplňuje stanovené podmínky", r: 2, cat: "zbytek" },
+{ q: "133. Při přepravě nebezpečného nákladu se provádí kontrolní zastávka", a: "a) po 10 km jízdy a následně každých 30 km", b: "b) po maximálně 30 minutách jízdy a následně podle rozhodnutí velitele vozu", c: "c) po maximálně 30 minutách jízdy a následně v intervalech ne větších než 2 hodiny", r: 2, cat: "zbytek" },
+{ q: "134. Provozní jednotka je veličina pro měření vykonané práce techniky a číselně se udává například", a: "a) v kilogramech, tunách", b: "b) v ujetých kilometrech, litrech spotřebovaného paliva, odpracovaných motohodinách", c: "c) v kilowatech, koních", r: 1, cat: "zbytek" },
+{ q: "135. Jízdní doklad vozidla ozbrojených sil, které přepravuje nebezpečný náklad, musí obsahovat", a: "a) nemusí obsahovat zvláštní záznam", b: "b) povolení vojenské policie o této přepravě", c: "c) zvláštní záznam o této přepravě", r: 2, cat: "zbytek" },
+{ q: "136. Vozidlo ozbrojených sil při přepravě nebezpečného nákladu", a: "a) se označuje předepsaným způsobem pouze za snížené viditelnosti", b: "b) musí být označeno předepsaným způsobem", c: "c) nemusí být označeno", r: 1, cat: "zbytek" },
+{ q: "137. Řidič vozidla ozbrojených sil, které přepravuje nebezpečný náklad", a: "a) musí absolvovat speciální školení (poučení) o této přepravě", b: "b) nemusí se zúčastnit žádného speciálního školení (poučení)", c: "c) musí být držitelem řidičského oprávnění alespoň skupiny „C\"", r: 0, cat: "zbytek" },
+{ q: "138. Vozidlo ozbrojených sil při přepravě nebezpečného nákladu", a: "a) nemusí mít žádnou speciální výbavu", b: "b) musí být vybaveno speciální výbavou a pomůckami", c: "c) nemusí být označeno", r: 1, cat: "zbytek" },
+{ q: "139. Je zakázáno používat vozidlo ozbrojených sil, které", a: "a) není vybaveno záložními baňkami na pohonné hmoty", b: "b) nebylo po předcházející jízdě doplněno provozními hmotami", c: "c) vykazuje nadměrnou spotřebu paliva", r: 1, cat: "zbytek" },
+{ q: "140. Ustanovení o nepřetržité době řízení vozidla ozbrojených sil jedním řidičem", a: "a) se musí dodržet", b: "b) se musí dodržet jen v pracovní době podle denního řádu útvaru", c: "c) se nemusí dodržet, pokud řidič souhlasí s delší nepřetržitou jízdou", r: 0, cat: "zbytek" },
+{ q: "141. Ustanovení o denní a týdenní době řízení vozidla ozbrojených sil jedním řidičem", a: "a) se musí dodržet", b: "b) se musí dodržet jen v pracovní době podle denního řádu útvaru", c: "c) se nemusí dodržet, pokud řidič souhlasí s delší nepřetržitou jízdou", r: 0, cat: "zbytek" },
+{ q: "142. Řidič vozidla ozbrojených sil při bezpečnostní přestávce v řízení", a: "a) nesmí vykonávat žádnou pracovní činnost", b: "b) smí provádět kontrolní prohlídku a dozor nad vozidlem a jeho nákladem", c: "c) může vykonávat jakoukoliv činnost podle nařízení nadřízených", r: 1, cat: "zbytek" },
+{ q: "143. Bezpečnostní přestávky při řízení vozidla ozbrojených sil", a: "a) je řidič povinen dodržovat ve stanovených lhůtách", b: "b) není řidič povinen dodržovat, pokud se necítí unaven", c: "c) řidič musí dodržet jen v pracovní době podle denního řádu útvaru", r: 0, cat: "zbytek" },
+{ q: "144. Vozidlo ozbrojených sil, na kterém není včas a řádně provedena základní údržba", a: "a) je povoleno používat jen do nejbližšího termínu parkového dne u jednotky, kdy musí být údržba provedena", b: "b) je zakázáno používat", c: "c) je povoleno používat jen při provozu mimo veřejně přístupné pozemní komunikace", r: 1, cat: "zbytek" },
+{ q: "145. Cílem kontrolní prohlídky vozidla ozbrojených sil je", a: "a) seřídit jednotlivé agregáty vozidla na předepsané normy", b: "b) doplnit palivo a promazat základní mazaná místa na vozidle", c: "c) prověřit úplnost vozidla, technický stav a náplně provozních hmot bezprostředně před a během používání", r: 2, cat: "zbytek" },
+{ q: "146. Obsahem kontrolní prohlídky vozidla ozbrojených sil při zastávkách", a: "a) je kontrola těsnosti a doplnění oleje ve skupinách vozidla, vyčištění čističů vzduchu", b: "b) je kontrola těsnosti skupin vozidla, stavu podvozku a upevnění výstroje", c: "c) je kontrola dotažení spojů podvozku a jeho promazání", r: 1, cat: "zbytek" },
+{ q: "147. Cílem údržby po použití (po jízdě, střelbě, výcviku apod.) vozidla ozbrojených sil je především", a: "a) zkontrolovat stav vozidla, doplnit provozní hmoty a připravit vozidlo k dalšímu bezporuchovému používání", b: "b) prověřit úplnost předepsané dokumentace a výbavy vozidla", c: "c) zkontrolovat stav vozidla a provést seřízení jednotlivých částí vozidla podle stanoveného technologického postupu", r: 0, cat: "zbytek" },
+{ q: "148. Je zakázáno používat vozidlo ozbrojených sil, které", a: "a) není vybaveno záložními baňkami na pohonné hmoty", b: "b) vykazuje nadměrnou spotřebu paliva", c: "c) nebylo po předcházející jízdě doplněno provozními hmotami", r: 1, cat: "zbytek" },
+{ q: "149. Kontrolní prohlídka vozidla ozbrojených sil se provádí", a: "a) jedenkrát za týden zpravidla v pondělí", b: "b) při každém přerušení jízdy", c: "c) před výjezdem a při zastávkách", r: 2, cat: "zbytek" },
+{ q: "150. Před zahájením jízdy musí řidič vozidla ozbrojených sil provést na vozidle", a: "a) kontrolní prohlídku před použitím", b: "b) základní údržbu", c: "c) technickou údržbu", r: 0, cat: "zbytek" },
+  // PŘEDPISY (otázky 151 - 200)
+{ q: "151. Údržbu po použití vozidla ozbrojených sil provádí řidič (osádka)", a: "a) každý týden v posledním pracovním dnu", b: "b) po ukončení denního provozu bez ohledu na počet ujetých km", c: "c) dvakrát za měsíc při parkových dnech", r: 1, cat: "zbytek" },
+{ q: "152. Údržbu po použití vozidla ozbrojených sil provádí", a: "a) dílenští specialisté pod řízením velitele", b: "b) řidič, osádka (obsluha) vozidla", c: "c) uživatel vozidla pod řízením náčelníka kontrolně technické stanice", r: 1, cat: "zbytek" },
+{ q: "153. Údržba po použití (po jízdě, střelbě, výcviku apod.) se provádí", a: "a) dvakrát za měsíc zpravidla při parkových dnech jednotky", b: "b) podle skutečně odpracovaného provozního ukazatele", c: "c) po ukončení používání techniky bez ohledu na počet odpracovaných provozních jednotek", r: 2, cat: "zbytek" },
+{ q: "154. Za kvalitu údržby po použití v nařízeném rozsahu odpovídá", a: "a) řidič vozidla", b: "b) prostřednictvím velitele jednotky velitel útvaru (náčelník zařízení)", c: "c) velitel organické jednotky prostřednictvím technika této jednotky", r: 0, cat: "zbytek" },
+{ q: "155. Nízká teplota vzduchu způsobuje", a: "a) zhoršení těsnosti motoru", b: "b) zhoršení nasávání vzduchu do motoru", c: "c) zvýšení viskozity olejů a pokles kapacity akumulátorů", r: 2, cat: "zbytek" },
+{ q: "156. Snížená teplota akumulátoru způsobuje", a: "a) zvýšení jeho kapacity", b: "b) snížení jeho kapacity", c: "c) zvýšení jeho napětí", r: 1, cat: "zbytek" },
+{ q: "157. Základní údržba vozidla ozbrojených sil, které bylo používáno, se provádí", a: "a) vždy po ukončení denního provozu", b: "b) dvakrát za měsíc nebo po návratu jednotky ze cvičení", c: "c) každý týden v posledním pracovním dnu", r: 1, cat: "zbytek" },
+{ q: "158. Řidič vozidla ozbrojených sil při zjištění závady v průběhu kontrolní prohlídky při zastávce", a: "a) hlásí závadu až po skončení jízdy", b: "b) hlásí závadu uživateli (veliteli) vozidla", c: "c) nemá povinnost hlásit závadu", r: 1, cat: "zbytek" },
+{ q: "159. Při služební (pracovní) cestě, zodpovídá za provedení údržby po použití vozidla ozbrojených sil", a: "a) uživatel (velitel) vozidla (osádky), jemuž bylo vozidlo přiděleno k plnění úkolů", b: "b) technik organické jednotky", c: "c) velitel (správce) objektu kde je technika parkována", r: 0, cat: "zbytek" },
+{ q: "160. Propojení elektrických soustav dvou vozidel pomocí propojovacích kabelů lze provádět", a: "a) u vozidel se stejným jmenovitým napětím a s opačně ukostřenými póly", b: "b) bez omezujících podmínek", c: "c) u vozidel se stejným jmenovitým napětím a se stejným ukostřeným pólovým vývodem akumulátoru", r: 2, cat: "zbytek" },
+{ q: "161. Při propojování elektrických soustav vozidel je nutno propojit jako první", a: "a) libovolný pólový vodič", b: "b) neukostřený pólový vodič", c: "c) ukostřený pólový vodič", r: 1, cat: "zbytek" },
+{ q: "162. Jestliže řidič zjistí, že hladina oleje v motoru je pod její minimální výškou", a: "a) může se zvýšenou opatrností pokračovat v jízdě maximální rychlostí do 50 km/h", b: "b) může doplnit jakýkoliv olej", c: "c) nesmí spouštět motor, pokud neprovede doplnění předepsaného oleje", r: 2, cat: "zbytek" },
+{ q: "163. Pokud řidič zjistí při jízdě nulový tlak oleje v mazací soustavě motoru", a: "a) musí okamžitě zastavit motor", b: "b) může pokračovat v jízdě maximální rychlostí 30 km/h", c: "c) musí zastavit vozidlo a dochlazovat motor při volnoběžných otáčkách bez zatížení", r: 0, cat: "zbytek" },
+{ q: "164. Hladina elektrolytu v článcích akumulátorů musí dosahovat", a: "a) po horní okraj desek", b: "b) alespoň do tří čtvrtin desek", c: "c) 10 až 15 mm nad horní okraj desek", r: 2, cat: "zbytek" },
+{ q: "165. Při zjištění úbytku elektrolytu v článcích akumulátoru, řidič doplní", a: "a) destilovanou vodu", b: "b) pitnou vodu", c: "c) správně naředěný elektrolyt", r: 0, cat: "zbytek" },
+{ q: "166. Znečištěný čistič vzduchu způsobuje", a: "a) zavzdušňování palivové soustavy motoru", b: "b) nemá vliv na činnost motoru", c: "c) snížení výkonu motoru a zvyšování spotřeby paliva", r: 2, cat: "zbytek" },
+{ q: "167. Pokud v průběhu jízdy vozidla dojde k přehřívání motoru, je řidič povinen", a: "a) pokračovat v jízdě co nejvyšší rychlostí pro ochlazení motoru proudícím vzduchem", b: "b) ihned zastavit motor", c: "c) dochlazovat motor změnou stylu jízdy", r: 2, cat: "zbytek" },
+{ q: "168. Elektrický spouštěč motoru smí být jednorázově v činnosti (doporučená doba)", a: "a) maximálně po dobu 15 sekund", b: "b) maximálně po dobu 5 sekund", c: "c) po libovolnou dobu", r: 1, cat: "zbytek" },
+{ q: "169. Zatížit motor vozidla na plný výkon se smí", a: "a) při jakékoliv teplotě motoru", b: "b) až po ujetí minimálně 5 km na druhý rychlostní stupeň", c: "c) až po částečném zahřátí motoru jízdou na nižší převodový stupeň", r: 2, cat: "zbytek" },
+{ q: "170. Maximální přípustná teplota motoru vozidla", a: "a) se může překročit pouze při jízdě v terénu", b: "b) se nesmí překročit", c: "c) se může překročit, je-li teplota atmosférického vzduchu pod bodem mrazu", r: 1, cat: "zbytek" },
+{ q: "171. Maximální otáčky motoru vozidla se", a: "a) mohou překračovat při jízdě v klesání", b: "b) nesmí překračovat", c: "c) mohou překračovat bez omezení", r: 1, cat: "zbytek" },
+{ q: "172. Maximální přípustná teplota oleje motoru", a: "a) se může překročit, je-li teplota atmosférického vzduchu pod bodem mrazu", b: "b) se nesmí překročit", c: "c) se může překročit pouze při jízdě v terénu", r: 1, cat: "zbytek" },
+{ q: "173. Při zvyšování rychlosti jízdy se zorné pole řidiče", a: "a) nemění", b: "b) rozšiřuje", c: "c) zužuje", r: 2, cat: "zbytek" },
+{ q: "174. Mezi prvky aktivní bezpečnosti vozidla patří", a: "a) dobrý výhled z vozidla", b: "b) deformovatelná přední část vozidla", c: "c) airbag", r: 0, cat: "zbytek" },
+{ q: "175. Pojem „defenzivní způsob jízdy\" znamená", a: "a) trvat na svém právu vyplývajícím ze zákona o provozu na pozemních komunikacích", b: "b) počítat s chybami ostatních účastníků provozu na pozemních komunikacích", c: "c) opatrně zastavit na každé křižovatce", r: 1, cat: "zbytek" },
+{ q: "176. Airbagy", a: "a) plní svou funkci pouze při správném použití zádržného systému (bezpečnostního pásu)", b: "b) plně nahrazují funkci bezpečnostních pásů i jiných zádržných systémů", c: "c) plní svou funkci pouze ve vozidlech vybavených systémem ABS", r: 0, cat: "zbytek" },
+{ q: "177. Častou příčinou těžkých nehod zejména na dálnici je", a: "a) příliš pomalá jízda", b: "b) špatný technický stav vozidla", c: "c) únava řidiče způsobená nedostatečným odpočinkem a následný mikrospánek", r: 2, cat: "zbytek" },
+{ q: "178. Schopnost řidiče k řízení vozidla po požití i malého množství alkoholu, např. půl litru piva", a: "a) se snižuje", b: "b) není ovlivněna, pokud se alkohol pije zároveň s černou kávou", c: "c) není ovlivněna", r: 0, cat: "zbytek" },
+{ q: "179. Obecně udávaná doba odbourávání alkoholu z krve je po vypití půl litru dvanáctistupňového piva asi", a: "a) 1 až 2 hodiny", b: "b) 2 až 3 hodiny", c: "c) 0,5 až 1 hodina", r: 1, cat: "zbytek" },
+{ q: "180. Jako minimální bezpečná vzdálenost za jedoucím vozidlem je považován", a: "a) časový odstup dvě sekundy", b: "b) odstup nejméně 20 metrů podle rychlosti vozidel", c: "c) časový odstup jedna sekunda", r: 0, cat: "zbytek" },
+{ q: "181. Při rychlosti 100 km/h je délka brzdné dráhy vozidla oproti brzdné dráze při rychlosti 50 km/h", a: "a) přibližně čtyřikrát delší", b: "b) přibližně třikrát delší", c: "c) přibližně dvakrát delší", r: 0, cat: "zbytek" },
+{ q: "182. Čtení z mapy řidičem za jízdy", a: "a) není nebezpečné při jízdě mimo obec", b: "b) není nebezpečné při rychlosti jízdy nižší než 50 km/h", c: "c) zvyšuje riziko dopravní nehody v důsledku nepozornosti řidiče", r: 2, cat: "zbytek" },
+{ q: "183. Přilnavost pneumatik k vozovce významně snižuje", a: "a) silný déšť a vysoká vrstva vody na vozovce", b: "b) velká hmotnost nákladu na vozidle", c: "c) protiblokovací systém brzd (ABS)", r: 0, cat: "zbytek" },
+{ q: "184. Při jízdě vozidla po krajnici", a: "a) musí být uvedeno v činnost výstražné světelné zařízení vozidla", b: "b) není nutno dbát zvýšené opatrnosti, je-li rychlost jízdy maximálně 50 km/h", c: "c) je nutno dbát zvýšené opatrnosti, vzhledem k možnosti porušení její nezpevněné části a převrácení vozidla", r: 2, cat: "zbytek" },
+{ q: "185. Vzduchový vír nebo náraz vzduchu vzniklý při předjíždění", a: "a) je nebezpečný pouze pro předjížděná jednostopá vozidla", b: "b) nemá vliv na předjížděná vozidla", c: "c) je nebezpečím pro stabilitu předjížděných vozidel, zejména jednostopých", r: 2, cat: "zbytek" },
+{ q: "186. Na dálnici musíte počítat se silným bočním větrem především", a: "a) na mostech a v otevřeném terénu", b: "b) v podjezdech a tunelech", c: "c) v lesních úsecích", r: 0, cat: "zbytek" },
+{ q: "187. Při intenzivním brzdění vozidla bez protiblokovacího systému brzd (ABS) na náledí dochází", a: "a) k maximálnímu brzdnému účinku, při němž vozidlo zastaví s nejkratší brzdnou dráhou", b: "b) k zablokování kol zadní nápravy vozidla, při němž vozidlo zůstává řiditelným", c: "c) k zablokování kol a vozidlo se stává neřiditelným", r: 2, cat: "zbytek" },
+{ q: "188. Dává-li řidič vpředu jedoucího vozidla výstražné světelné znamení, řidič vozidla jedoucího za ním", a: "a) zajede co nejblíže k pravému okraji vozovky a zastaví", b: "b) sníží rychlost jízdy a také použije světelné výstražné znamení", c: "c) pokračuje v jízdě nezměněným způsobem", r: 1, cat: "zbytek" },
+{ q: "189. Vlivem sil, které působí na náklad při průjezdu zatáčkou", a: "a) získává vozidlo větší stabilitu v důsledku vyšší hmotnosti s naloženým nákladem", b: "b) se podmínky jízdy a stabilita vozidla nezmění oproti jízdě na rovném úseku vozovky", c: "c) se může nedostatečně upevněný náklad vysypat nebo posunout", r: 2, cat: "zbytek" },
+{ q: "190. Příčinou vzniku aquaplaningu je", a: "a) prudké zrychlení vozidla na mokré vozovce", b: "b) prudké brzdění vozidla na mokré vozovce", c: "c) rychlá jízda na vozovce pokryté větším množstvím vody", r: 2, cat: "zbytek" },
+{ q: "191. Za jízdy v noci se náhle v osvětleném prostoru dálkovými světly objeví lesní zvěř, proto řidič", a: "a) ihned přepne osvětlení vozidla na potkávací světla a sníží rychlost jízdy", b: "b) vypne světla vozidla a pokračuje v jízdě sníženou rychlostí", c: "c) pokračuje v jízdě s osvětlením dálkovými světly", r: 0, cat: "zbytek" },
+{ q: "192. Při jízdě v obci se na vozovce před vozidlem náhle objeví kutálející se míč, proto řidič", a: "a) okamžitě sníží rychlost jízdy nebo i zastaví vozidlo, protože za míčem mohou vběhnout děti", b: "b) pokračuje v jízdě, protože předpokládá, že děti zůstanou na chodníku než vozidlo odjede", c: "c) pokračuje v jízdě nezměněnou rychlostí a podle možnosti se vyhne míči", r: 0, cat: "zbytek" },
+{ q: "193. Ve výhledu z motorového vozidla je vidět na chodníku skupinu dětí, proto řidič", a: "a) použije výstražné zvukové znamení a popřípadě přejede k levému okraji jízdního pruhu", b: "b) s ohledem na možné vběhnutí dětí do vozovky zvýší pozornost a sníží rychlost jízdy", r: 1, cat: "zbytek" },
+{ q: "194. Autobus zastavuje v zastávce při pravém okraji vozovky. Řidič vozidla jedoucího za ním tento autobus", a: "a) předjede zvýšenou rychlostí dříve než zastaví, aby nemusel zohledňovat vystupující cestující", b: "b) předjede vlevo sníženou rychlostí a bere v úvahu možnost zvýšeného pohybu chodců", c: "c) nesmí předjet a musí zastavit těsně za ním", r: 1, cat: "zbytek" },
+{ q: "195. Řidič pomalu jedoucího vozidla zřejmě zapomněl vypnout znamení o změně směru jízdy vlevo, proto řidič za ním jedoucího vozidla", a: "a) jej předjede bez ohledu na znamení o změně směru jízdy", b: "b) jej upozorní zvukovým výstražným znamením", c: "c) nebude toto vozidlo předjíždět a podle možnosti upozorní jeho řidiče např. světelným výstražným znamením", r: 2, cat: "zbytek" },
+{ q: "196. Při sebemenším náznaku bočního výkyvu (smyku) přívěsu, řidič okamžitě", a: "a) zabrzdí jízdní soupravu", b: "b) zvýší rychlost jízdy", c: "c) sníží rychlost jízdy", r: 1, cat: "zbytek" },
+{ q: "197. Při jízdě za hustého deště za nákladním automobilem dochází k znečištění předního okna vozidla, proto řidič jedoucí za tímto nákladním automobilem", a: "a) zvýší vzdálenost mezi jedoucími vozidly", b: "b) pojede co nejblíže za nákladním automobilem v tzv. „aerodynamickém stínu\"", c: "c) ihned zahájí předjíždění nákladního automobilu", r: 0, cat: "zbytek" },
+{ q: "198. Poučení řidiče k jízdě provádí uživatel (velitel) vozidla", a: "a) na začátku jízdy zpravidla po rozjezdu vozidla", b: "b) podle vlastního uvážení během jízdy, přitom dbá na bezpečnost provozu", c: "c) před zahájením jízdy, pokud je vozidlo v klidu", r: 2, cat: "zbytek" },
+{ q: "199. Poučení řidiče k jízdě provádí uživatel (velitel) vozidla", a: "a) kdykoliv v průběhu jízdy, přitom dbá na bezpečnost provozu", b: "b) zásadně když je technika v klidu", c: "c) nejpozději 20 minut před jízdou", r: 1, cat: "zbytek" },
+{ q: "200. Maximální rychlost jízdy pro plnění úkolu vozidlem ozbrojených sil je uvedena", a: "a) v jízdním dokladu nebo v rozkazu pro přesun", b: "b) v technickém průkazu vozidla", c: "c) v zákoně o provozu na pozemních komunikacích", r: 0, cat: "zbytek" },
+  // PŘEDPISY (otázky 201 - 230) - KONEC OKRUHU
+{ q: "201. Maximální rychlost jízdy vozidla, stanovená v jízdním dokladu nebo rozkazu pro přesun", a: "a) nesmí být překročena", b: "b) nesmí být překročena, kromě jízdy na dálnici nebo silnici pro motorová vozidla", c: "c) může být překročena pouze ve výjimečných případech, např. při dojíždění kolony", r: 0, cat: "zbytek" },
+{ q: "202. Maximální rychlost jízdy pro plnění úkolu vozidlem ozbrojených sil je stanovena", a: "a) výhradně výrobcem a je vyznačena v technickém průkazu vozidla", b: "b) v jízdním dokladu vozidla nebo v rozkazu pro přesun", c: "c) pouze příslušnými ustanoveními zákona o provozu na pozemních komunikacích", r: 1, cat: "zbytek" },
+{ q: "203. Pokud je k vytápění vozidla použito nezávislého topení, musí je řidič vypnout", a: "a) před čerpáním pohonných hmot", b: "b) již před příjezdem k čerpací stanici pohonných hmot", c: "c) nemusí je vypnout při čerpání pohonných hmot", r: 1, cat: "zbytek" },
+{ q: "204. V prostoru čerpací stanice pohonných hmot je zakázáno", a: "a) seřizovat nebo opravovat motor vozidla", b: "b) měřit tlak v pneumatikách a provádět jejich huštění", c: "c) doplňovat provozní náplně a olej", r: 0, cat: "zbytek" },
+{ q: "205. V prostoru čerpací stanice pohonných hmot je zakázáno", a: "a) kouřit a zacházet s otevřeným ohněm", b: "b) zdržovat se déle, než je nezbytně nutné", c: "c) opravovat elektrická zařízení na vozidle", r: 0, cat: "zbytek" },
+{ q: "206. Před čerpáním pohonných hmot řidič nemusí", a: "a) provést odpojení elektrické instalace vozidla od akumulátoru", b: "b) zastavit motor", c: "c) vypnout zapalování", r: 0, cat: "zbytek" },
+{ q: "207. Před čerpáním pohonných hmot řidič musí", a: "a) vypnout vnější a vnitřní osvětlení vozidla", b: "b) zastavit motor a vypnout zapalování", c: "c) provést odpojení elektrické instalace vozidla od akumulátoru", r: 1, cat: "zbytek" },
+{ q: "208. Při přepravě osob ve vozidle ozbrojených sil je zakázáno kouřit", a: "a) pouze přepravovaným osobám", b: "b) řidiči a všem přepravovaným osobám", c: "c) pouze řidiči", r: 1, cat: "zbytek" },
+{ q: "209. Ve vozidle ozbrojených sil je řidiči a přepravovaným osobám zakázáno", a: "a) jíst a pít", b: "b) kouřit", c: "c) poslouchat rádio", r: 1, cat: "zbytek" },
+{ q: "210. Hrozí-li nebezpečí kontaktu namontované antény nebo obdobného zařízení s trolejí při přejíždění elektrifikovaného železničního přejezdu", a: "a) není nutná jejich demontáž, pokud bude rychlost jízdy nižší než 30 km/h", b: "b) je nutná jejich demontáž před přejížděním přejezdu", c: "c) se tato zařízení nedemontují, pokud svítí bílé přerušované světlo zabezpečovacího zařízení", r: 1, cat: "zbytek" },
+{ q: "211. Řidič vozidla ozbrojených sil je ve vojenských objektech a mimo pozemní komunikace povinen zdůraznit začátek couvání zvukovým výstražným znamením", a: "a) vždy", b: "b) jen pokud nemá výhled za vozidlo prostřednictvím vnitřního zpětného zrcátka", c: "c) jen pokud není prováděno jeho navádění", r: 1, cat: "zbytek" },
+{ q: "212. Osoba, která provádí navádění vozidla ozbrojených sil, stojí čelem k jeho přední části a nejméně ve vzdálenosti", a: "a) 3 m od vozidla", b: "b) 5 m od vozidla", c: "c) podle svého uvážení", r: 1, cat: "zbytek" },
+{ q: "213. Je-li třeba vystoupit na vozidlo nebo jeho ložnou plochu nebo z nich sestoupit,", a: "a) musí se k tomu použít bezpečné zařízení (např. stupačky, úchytky, žebřík)", b: "b) musí být místo výstupu nebo sestupu vždy osvětleno", c: "c) musí být nastupující nebo sestupující osoby vybaveny vhodnými rukavicemi", r: 0, cat: "zbytek" },
+{ q: "214. Bezpečné couvání a otáčení vozidla pomocí způsobilé a náležitě poučené osoby řidič", a: "a) je povinen zajistit vždy, bez ohledu na dopravní situaci", b: "b) je povinen zajistit vždy v případech, kdy to vyžaduje bezpečnost prováděného úkonu", c: "c) není povinen zajišťovat", r: 1, cat: "zbytek" },
+{ q: "215. Řidič vozidla ozbrojených sil je povinen po připojení přívěsu, návěsu nebo taženého vozidla", a: "a) označit připojované vozidlo na zadní straně výstražným trojúhelníkem", b: "b) zabezpečit při jízdě výhled na připojené vozidlo prostřednictvím přídavných vnějších zpětných zrcátek", c: "c) provést kontrolu spojení vozidel a zajištění závěsného zařízení", r: 2, cat: "zbytek" },
+{ q: "216. Řidič vozidla ozbrojených sil je povinen před odpojením přívěsu, návěsu nebo taženého vozidla", a: "a) vždy zabezpečit při odpojování regulaci provozu náležitě poučenou osobou", b: "b) označit odpojované vozidlo na zadní straně výstražným trojúhelníkem", c: "c) zajistit obě vozidla proti samovolnému pohybu", r: 2, cat: "zbytek" },
+{ q: "217. Ztratí-li řidič při řízení vozidla z dohledu osobu, která provádí jeho navádění je povinen", a: "a) použít při další jízdě zvukové výstražné znamení", b: "b) ihned vozidlo zastavit a vyčkat až se tato osoba znovu objeví v jeho dohledu", c: "c) pokračovat v jízdě ale se zvýšenou opatrností", r: 1, cat: "zbytek" },
+{ q: "218. Osoba, která provádí zapojení přívěsu, smí vstoupit mezi připojovaná vozidla pouze tehdy, je-li závěsné zařízení tahače vzdáleno od oka oje přívěsu", a: "a) méně než 0,25 m", b: "b) minimálně 1 m", c: "c) není určena bezpečná vzdálenost", r: 0, cat: "zbytek" },
+{ q: "219. Bezpečná vzdálenost osob od vozidel při jejich vyprošťování pomocí tažného lana nebo navijáku je v okruhu", a: "a) vzdálenosti rovnající se polovině délky vyprošťovacího lana", b: "b) nejméně 5 m", c: "c) nejméně 1,5 násobku délky (odvinutého) vyprošťovacího lana mezi vozidly", r: 2, cat: "zbytek" },
+{ q: "220. Při odstraňování závady na vozidle ozbrojených sil na pozemní komunikaci je řidič povinen", a: "a) mít řádně oblečenou výstražnou reflexní vestu s vysokou viditelností", b: "b) zabezpečit regulaci provozu příslušníkem vojenské pořádkové služby", c: "c) zajistit kola vozidla nejméně jedním zakládacím klínem", r: 0, cat: "zbytek" },
+{ q: "221. Při poruše vozidla ozbrojených sil a vstupování na pozemní komunikaci je řidič povinen", a: "a) uzamknout vozidlo a vyžádat technickou pomoc útvaru", b: "b) vyžádat regulaci provozu příslušníkem vojenské pořádkové služby", c: "c) mít při odstraňování poruchy řádně oblečenou výstražnou reflexní vestu s vysokou viditelností", r: 2, cat: "zbytek" },
+{ q: "222. Řidič může otevřít uzávěr nalévacího hrdla chladicí soustavy", a: "a) až po částečném ochlazení motoru a opatrném snížení přetlaku v chladicí soustavě", b: "b) kdykoliv bez ohledu na teplotu chladicí kapaliny, tj. i okamžitě po zastavení motoru", c: "c) pouze až po vychladnutí motoru na teplotu okolního vzduchu", r: 0, cat: "zbytek" },
+{ q: "223. Naplnění palivové nádrže palivem po horní okraj nalévacího hrdla může způsobit při zvýšení teploty", a: "a) samovolné vznícení", b: "b) zavzdušňování palivové soustavy", c: "c) únik paliva z nádrže", r: 2, cat: "zbytek" },
+{ q: "224. Při plnění palivových nádrží ze záložní baňky musí řidič", a: "a) přivolat náležitě poučenou osobu", b: "b) vypnout motor, používat těsnící nástavec nebo nálevku a dbát zvýšené opatrnosti", c: "c) ponechat motor v chodu a dbát zvýšené opatrnosti", r: 1, cat: "zbytek" },
+{ q: "225. Plechovky od spotřebovaných barev a textilie nasycené ropnými látkami se odkládají", a: "a) do kontejneru s odpadem komunálního charakteru", b: "b) do popelnice jako směsný komunální odpad", c: "c) do označených sběrných nádob nebo depa pro sběr nebezpečného odpadu", r: 2, cat: "zbytek" },
+{ q: "226. Při zjištění závady nebo poškození vozidla ohrožující životní prostředí, je vojenský řidič povinen", a: "a) vyhlásit poplach havarijnímu družstvu útvaru", b: "b) neprodleně to hlásit nadřízenému a určeným osobám; podle možnosti se podílet na odstranění závad a jejich následků", c: "c) neprodleně označit vozidlo výstražným světelným zařízením", r: 1, cat: "zbytek" },
+{ q: "227. Při unikání závadných látek z provozních náplní vozidla do půdy, řidič", a: "a) zjistí rozsah úniku a je-li malý, nemusí událost hlásit", b: "b) se pokusí zastavit únik látek a učiní opatření k jejich nešíření; únik hlásí nadřízenému a určeným osobám", c: "c) zakryje místo vsáknutí zeminou", r: 1, cat: "zbytek" },
+{ q: "228. Likvidaci úniku ropných produktů do půdy může řidič provést", a: "a) jejich vypálením na místě úniku", b: "b) zakrytím zeminou", c: "c) jejich okamžitým odsátím nebo vsakem do posypového materiálu", r: 2, cat: "zbytek" },
+{ q: "229. Vznícené pohonné hmoty je nutno hasit", a: "a) vodním hasicím přístrojem", b: "b) prostředkem pro likvidaci unikajících ropných produktů", c: "c) pěnovým, práškovým, sněhovým nebo halotronovým hasicím přístrojem", r: 2, cat: "zbytek" },
+{ q: "230. Při hašení většího požáru pod kapotou motoru", a: "a) zvedneme kapotu a hasíme intenzivně ohnisko požáru", b: "b) opatrně pozvedneme kapotu a vzniklou mezerou hasíme celý motorový prostor", c: "c) zvýšíme rychlost vozidla a hasíme požár proudícím vzduchem", r: 1, cat: "zbytek" },
+  
+];
+// ==========================================
+// KONEC DAT
+// ==========================================
+
+let testQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let hasAnswered = false;
+
+// Funkce pro spuštění testu
+function startTest(category) {
+    // Filtrace otázek
+    if (category === 'vse') {
+        testQuestions = [...vsechnaData];
+    } else {
+        testQuestions = vsechnaData.filter(q => q.cat === category);
+    }
+    
+    // Zamíchání otázek
+    testQuestions.sort(() => Math.random() - 0.5);
+    
+    currentIndex = 0;
+    score = 0;
+    
+    // Přepnutí obrazovek
+    document.getElementById('menu-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    
+    showQuestion();
+}
+
+// Funkce pro zobrazení otázky
+function showQuestion() {
+    hasAnswered = false;
+    const q = testQuestions[currentIndex];
+    
+    // Aktualizace hlavičky
+    document.getElementById('progress-text').innerText = `Otázka: ${currentIndex + 1} / ${testQuestions.length}`;
+    document.getElementById('score-text').innerText = `Správně: ${score}`;
+    document.getElementById('question-text').innerText = q.q;
+    
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = ''; // Vyčištění předchozích odpovědí
+    document.getElementById('next-btn').style.display = 'none';
+    
+    // Vytvoření tlačítek pro odpovědi
+    const options = [q.a, q.b, q.c];
+    options.forEach((optText, i) => {
+        if (optText) { // Zabrání vykreslení prázdných tlačítek
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = optText;
+            btn.onclick = () => checkAnswer(i, q.r, btn);
+            optionsContainer.appendChild(btn);
+        }
+    });
+}
+
+// Funkce pro kontrolu odpovědi
+function checkAnswer(selectedIndex, correctIndex, btnElement) {
+    if (hasAnswered) return; // Zabránění vícenásobnému kliknutí
+    hasAnswered = true;
+    
+    const buttons = document.querySelectorAll('.option-btn');
+    
+    // Deaktivace všech tlačítek
+    buttons.forEach(b => b.disabled = true);
+    
+    if (selectedIndex === correctIndex) {
+        // Správná odpověď
+        btnElement.classList.add('correct');
+        score++;
+        document.getElementById('score-text').innerText = `Správně: ${score}`;
+    } else {
+        // Špatná odpověď
+        btnElement.classList.add('wrong');
+        buttons[correctIndex].classList.add('correct'); // Ukáže správnou
+    }
+    
+    // Zobrazení tlačítka "Další"
+    document.getElementById('next-btn').style.display = 'block';
+}
+
+// Přechod na další otázku
+function nextQuestion() {
+    currentIndex++;
+    if (currentIndex < testQuestions.length) {
+        showQuestion();
+    } else {
+        showResults();
+    }
+}
+
+// Zobrazení výsledků
+function showResults() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    
+    const percentage = Math.round((score / testQuestions.length) * 100);
+    document.getElementById('final-percentage').innerText = percentage + "%";
+    document.getElementById('final-score-text').innerText = `Zodpovězeno správně ${score} z ${testQuestions.length} otázek.`;
+}
+
+// Návrat do menu
+function goToMenu() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('menu-screen').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
